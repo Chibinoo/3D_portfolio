@@ -1,55 +1,71 @@
-import * as THREE from "three";
 import gsap from "gsap";
 
 export function initLogin({
-  sdCard,
-  sdCardTarget,
   controls,
+  loadingManager,
   startMainExperience
 }) {
-
-  const loginUI = document.getElementById("loginUI");
+  const screen = document.getElementById("startScreen");
   const loginBtn = document.getElementById("loginBtn");
   const input = document.getElementById("passwordInput");
+  const fill = document.getElementById("loadingBarFill");
+  const loadingText = document.getElementById("loadingText");
 
   const correctPassword = "1234";
 
-  // 🔥 FORCE SHOW LOGIN
-  loginUI.style.display = "";
-  loginUI.classList.add("active");
+  let loginSuccess = false;
+  let assetsLoaded = false;
 
-  loginBtn.addEventListener("click", () => {
-    if (input.value === correctPassword) {
-      unlock();
-    } else {
-      shake();
-    }
-  });
+  // loading progress
+  loadingManager.onProgress = (url, loaded, total) => {
+    const pct = (loaded / total) * 100;
+    fill.style.width = pct + "%";
+  };
 
-  function shake() {
-    const box = document.querySelector(".login-box");
+  loadingManager.onError = (url) => console.error("FAILED TO LOAD:", url);
 
-    gsap.fromTo(box,
+  loadingManager.onLoad = () => {
+    assetsLoaded = true;
+    fill.style.width = "100%";
+    loadingText.textContent = "Ready!";
+    tryStart();
+  };
+
+ 
+ function handleLogin() {
+  if (input.value === correctPassword) {
+    loginSuccess = true;
+    loginBtn.textContent = "✓";
+    loginBtn.style.background = "#2a6b2a";
+    tryStart();
+  } else {
+    gsap.fromTo(".login-box",
       { x: -10 },
       { x: 10, duration: 0.1, repeat: 5, yoyo: true }
     );
   }
+}
 
-  function unlock() {
-    // stop pointer lock if active
-    if (controls.isLocked) controls.unlock();
+loginBtn.addEventListener("click", handleLogin);
 
-    // hide UI properly
-    loginUI.classList.remove("active");
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    handleLogin();
+  }
+});
+
+  // gate
+  function tryStart() {
+    if (!loginSuccess || !assetsLoaded) return;
+
+    loadingText.textContent = "Entering...";
 
     setTimeout(() => {
-      loginUI.style.display = "none";
-      loginUI.style.pointerEvents = "none";
-    }, 300);
-
-    // continue after animation
-    setTimeout(() => {
-      startMainExperience();
-    }, 1500);
+      screen.classList.add("hidden");
+      setTimeout(() => {
+        screen.style.display = "none";
+        startMainExperience();
+      }, 800);
+    }, 500);
   }
 }

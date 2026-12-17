@@ -24,66 +24,6 @@ canvas {
   z-index: 100;
 }
 
-/* LOGIN */
-#loginUI {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-
-  display: none;
-  justify-content: center;
-  align-items: center;
-
-  pointer-events: none;
-}
-
-#loginUI.active {
-  display: flex;
-  pointer-events: auto;
-}
-
-.login-box {
-  background: rgba(0,0,0,0.8);
-  padding: 20px;
-  border-radius: 20px;
-  backdrop-filter: blur(10px);
-}
-
-/* TUTORIAL */
-#tutorial {
-  position: fixed;
-  top: 50vh;
-  left: 50vw;
-  transform: translate(-50%, -50%);
-
-  background: rgba(0,0,0,0.8);
-  border-radius: 20px;
-  backdrop-filter: blur(10px);
-  color: white;
-  
-  padding: 20px;
-  z-index: 9000;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-
-  pointer-events: auto;
-}
-
-#tutorial.hidden {
-  opacity: 0;
-  display: none;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-#tutorial.active {
-  display: flex;
-  pointer-events: auto;
-}
-
 /* PROJECT PANEL */
 #projectPanel {
   position: fixed;
@@ -95,7 +35,7 @@ canvas {
   max-width: 900px;
   max-height: 85vh;
 
-  background: rgba(0,0,0,0.8);
+  background: rgba(30, 35, 30, 0.97);
   border-radius: 20px;
   backdrop-filter: blur(10px);
 
@@ -153,7 +93,7 @@ canvas {
   flex-direction: column;
   justify-content: space-between;
 
-  color: white;
+  color:#7ab87a;
 }
 
 /* ================= BUTTONS ================= */
@@ -165,8 +105,8 @@ canvas {
 .buttons button {
   background: rgba(255,255,255,0.1);
   border: none;
-  color: white;
-  padding: 10px 14px;
+  color: #7ab87a;
+  padding: 15px 19px;
   border-radius: 10px;
   cursor: pointer;
 }
@@ -174,13 +114,14 @@ canvas {
 #hoverLabel {
   position: fixed;
   top: 20px;
-  right: 20px;
+  left: 50%;
+  transform: translateX(-50%);
 
-  color: white;
+  color: #7ab87a;
   font-size: 32px;
   font-family: sans-serif;
 
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(30, 35, 30, 0.97);
   padding: 8px 12px;
   border-radius: 8px;
 
@@ -190,4 +131,239 @@ canvas {
   transition: opacity 0.2s ease;
 
   z-index: 9999; /* 🔥 VERY IMPORTANT */
+}
+
+/* ================= audio widget =================  */
+#audioWidget {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+
+  display: none;
+  align-items: center;
+  gap: 8px;
+
+  background: rgba(0, 0, 0, 0.6);
+  padding: 8px 12px;
+  border-radius: 8px;
+
+  z-index: 9999;
+}
+
+#audioWidget.visible {
+  display: flex;
+}
+
+#widgetMuteBtn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+}
+
+#widgetVolume {
+  width: 0;                          /* ← collapsed by default */
+  opacity: 0;
+  accent-color: #3a6b3a;
+  transition: width 0.3s ease, opacity 0.3s ease;
+  overflow: hidden;
+}
+
+#audioWidget:hover #widgetVolume {
+  width: 80px;                       /* ← expands on hover */
+  opacity: 1;
+}
+
+#widgetSongSelect {
+  width: 0;
+  opacity: 0;
+  background: #2a352a;
+  border: 1px solid #7ab87a;
+  border-radius: 6px;
+  color: #7ab87a;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: width 0.3s ease, opacity 0.3s ease;
+}
+
+#audioWidget:hover #widgetSongSelect {
+  width: 110px;        /* ← adjust to fit your song names */
+  opacity: 1;
+}
+
+/* ================= START SCREEN ================= */
+#startScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 40px;
+  padding: 60px;
+
+  background: rgba(30, 35, 30, 0.97);
+  color: #7ab87a;
+  font-family: 'Courier New', monospace;
+
+  transition: opacity 0.8s ease;
+}
+
+#startScreen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.start-title {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 92px;
+  font-weight: 900;
+  color: #7ab87a;
+  margin: 0 0 20px 0;
+  line-height: 1;
+}
+
+/* LEFT SIDE */
+.start-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.start-desc {
+  color: #7ab87a;
+  font-size: 34px;
+  line-height: 1.7;
+  max-width: 550px;
+  margin-bottom: 40px;
+}
+
+/* LOGIN */
+.login-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 550px;
+}
+
+.login-box input {
+  background: transparent;
+  border: 1px solid #7ab87a;
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #7ab87a;
+  font-family: 'Courier New', monospace;
+  font-size: 34px;
+  outline: none;
+}
+
+.login-box input::placeholder {
+  color: #4a7a4a;
+}
+
+.login-box button {
+  background: #3a6b3a;
+  border: none;
+  border-radius: 6px;
+  padding: 10px;
+  color: #c8e6c8;
+  font-family: 'Courier New', monospace;
+  font-size: 34px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.login-box button:hover {
+  background: #4a8b4a;
+}
+
+/* RIGHT SIDE */
+.start-right {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  justify-content: center;
+}
+
+.start-section h3 {
+  font-size: 38px;
+  text-decoration: underline;
+  margin: 0 0 12px 0;
+  color: #7ab87a;
+}
+
+/* SOUND */
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sound-row button {
+  background: none;
+  border: none;
+  font-size: 40px;
+  cursor: pointer;
+}
+
+.sound-row input[type="range"] {
+  flex: 1;
+  accent-color: #3a6b3a;
+}
+
+#songSelect {
+  background: #2a352a;
+  border: 1px solid #7ab87a;
+  border-radius: 6px;
+  color: #7ab87a;
+  padding: 8px 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 34px;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* CONTROLS GRID */
+.controls-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 20px;
+  font-size: 34px;
+}
+
+/* FOOTER */
+.start-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#loadingText {
+  font-size: 26px;
+  color: #7ab87a;
+}
+
+.loading-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #2a352a;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.loading-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #3a6b3a;
+  border-radius: 4px;
+  transition: width 0.3s ease;
 }

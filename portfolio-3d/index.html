@@ -4,29 +4,73 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="stylesheet" href="/src/style.css">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/web_icon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>portfolio-3d</title>
 </head>
 
 <body>
-  <div id="loginUI">
+  <div id="startScreen">
+  <div class="start-left">
+    <h1 class="start-title">Welcome</h1>
+    <p class="start-desc">
+      This is a 3D portfolio. Walk through the space and inspect projects by clicking on them.
+    </p>
+
     <div class="login-box">
-      <input type="password" id="passwordInput" placeholder="Enter password">
-      <button id="loginBtn">Unlock</button>
+      <input type="password" id="passwordInput" placeholder="Password" />
+      <button id="loginBtn">Login</button>
     </div>
   </div>
+
+  <div class="start-right">
+    <div class="start-section">
+      <h3>Sound:</h3>
+      <div class="sound-row">
+        <button id="muteBtn">🔊</button>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.5" />
+      </div>
+      <select id="songSelect">
+        <option value="1">Ambiente</option>
+        <option value="2">Sci-Fi</option>
+        <option value="3">Drift Phonk</option>
+      </select>
+    </div>
+
+    <div class="start-section">
+      <h3>Controls:</h3>
+      <div class="controls-grid">
+        <span>Move Forward</span><span>→</span>
+        <span>Move Back</span><span>←</span>
+        <span>Camera</span><span>🖱</span>
+        <span>Inspect</span><span>🖱</span>
+        <span>get Cursor</span><span>esc</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="start-footer">
+    <span id="loadingText">Getting everything ready...</span>
+    <div class="loading-bar-track">
+      <div class="loading-bar-fill" id="loadingBarFill"></div>
+    </div>
+  </div>
+</div>
   
   <div id="crosshair">+</div>
   <script type="module" src="/src/main2.js"></script>
-  <div id="tutorial">
-    <h1>Welcome</h1>
-    <p>Click and move the mouse to look around</p>
-    <p>Use → and ← to walk</p>
-    <button id="startBtn">Enter</button>
-  </div>
   <div id="overlay"></div>
   </div>
+
+<div id="audioWidget">
+  <button id="widgetMuteBtn">🔊</button>
+  <input type="range" id="widgetVolume" min="0" max="1" step="0.01" value="0.5" />
+  <select id="widgetSongSelect">
+    <option value="1">Ambiente</option>
+    <option value="2">Sci-Fi</option>
+    <option value="3">Drift Phonk</option>
+  </select>
+</div>
 
 <div id="hoverLabel"></div>
 

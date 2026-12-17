@@ -3,10 +3,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import gsap from "gsap";
 
 import { initLogin } from "./login.js";
+import { startAudio } from "./audio.js";
 
 // ================= OPTIMIZATION: CACHES =================
 const interactables = [];
@@ -29,8 +31,13 @@ scene.background = new THREE.Color('gray');
 scene.fog = new THREE.FogExp2(fogColor, 0.255);
 
 //scene.background = new THREE.Color(0x222222);
+const loadingManager = new THREE.LoadingManager();
+const loader = new GLTFLoader(loadingManager);
+const textureLoader = new THREE.TextureLoader(loadingManager);
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+loader.setDRACOLoader(dracoLoader);
 
-const textureLoader = new THREE.TextureLoader();
 const controls = new PointerLockControls(camera, document.body);
 
 let loginFinished = false;
@@ -41,14 +48,20 @@ let sdCardTarget = null;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.5;
 
 // ✅ OPTIMIZATION: cap pixel ratio
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
+
+renderer.domElement.addEventListener('click', () => {
+  if (!controls.isLocked && loginFinished) {
+    controls.lock();
+  }
+});
 
 // ================= POST =================
 const composer = new EffectComposer(renderer);
@@ -63,51 +76,87 @@ composer.addPass(
 );
 
 // ================= LIGHT =================
-/*scene.add(new THREE.AmbientLight(0xffffff, 0.5));
-const light = new THREE.PointLight(0xffffff, 5);
-light.position.set(-5, 5, 0);*/
 const color='lightgray';
-const intensity=4.8;
+const intensity=4.6;
+const intensity2=0.6;
 const light=new THREE.DirectionalLight(color, intensity);
 light.position.set(0,10,0)
 
 scene.add(light);
 
+const light2=new THREE.AmbientLight(color, intensity2);
+light.position.set(0,10,0)
+
+scene.add(light2);
 // ================= PROJECT DATA =================
 const projects = {
-  poster1: {
-    title: "Posters",
-    desc: "A lot of Posters wowie",
-    images: [
-      "/textures/poster1_textures.jpg",
-      "/textures/poster2_textures.jpg"
-    ], modelTextures: [
-      "/textures/poster1_textures.jpg?v=2",
-      "/textures/poster2_textures.jpg?v=2"
-    ],
-    flipY: true,
-    glow: 2,
-    outlineSize: 1.02,
-  },
   key_card001: {
     title: "thats me",
     desc: "No it doesn't open anything :(",
     images: [
-      "/textures/keycard_textures1.jpg"
+      "/textures/key_card_texture.png"
     ], modelTextures: [
       "/textures/key_card_texture.png"
     ],
     glow: 1.5,
     outlineSize: 1,
   },
+  book: {
+    title: "thats me too",
+    desc: " thats a lot to read",
+    images: [
+      "/textures/about me.png",
+      "/textures/about me 2.png"
+    ],
+    glow: 2,
+    outlineSize: 1.05,
+  },
+  poster1: {
+    title: "Posters",
+    desc: "A lot of Posters wowie",
+    images: [
+      "/textures/jpegs/posters1/bmw.jpg",
+      "/textures/jpegs/posters1/freedom.JPG",
+      "/textures/jpegs/posters1/lax.jpg",
+      "/textures/jpegs/posters1/night Life.jpg",
+      "/textures/jpegs/posters1/summer vibe.jpg",
+      "/textures/jpegs/posters1/true face.jpg",
+      "/textures/jpegs/posters1/yuji itadori.jpg"
+    ], modelTextures: [
+      "/textures/jpegs/posters1/bmw.jpg",
+      "/textures/jpegs/posters1/freedom.JPG",
+      "/textures/jpegs/posters1/lax.jpg",
+      "/textures/jpegs/posters1/night Life.jpg",
+      "/textures/jpegs/posters1/summer vibe.jpg",
+      "/textures/jpegs/posters1/true face.jpg",
+      "/textures/jpegs/posters1/yuji itadori.jpg"
+    ],
+    flipY: true,
+    glow: 2,
+    outlineSize: 1.02,
+  },
+  flyer:{
+    title:"Flyer",
+    desc:"verschidene Flyer halt",
+    images:[
+      "/textures/jpegs/buchflyer.jpg",
+      "/textures/jpegs/filmflyer_1.jpg",
+      "/textures/jpegs/filmflyer_2.jpg",
+      "/textures/jpegs/tee.png",
+      "/textures/jpegs/tee1.png"
+    ], modelTextures:[
+      "/textures/jpegs/buchflyer.jpg"
+    ],
+    glow:2,
+    outlineSize:1.05,
+  },
   Hooodie: {
     title: "thats a hoodie",
     desc: "it keeps you warm",
-
     images: [
-      "/textures/hoodie_projejct.jpg"
+      "/textures/jpegs/drive hoodie mock up.png",
+      "/textures/jpegs/drive poster.png"
     ],
-
     modelTextures: [
       "/textures/hoodie_textures.jpg"
     ],
@@ -120,7 +169,7 @@ const projects = {
     images: [
       "/textures/phone_texture.jpg"
     ],
-    glow: 1,
+    glow: 2,
     outlineSize: 1.05,
   },
   phone: {
@@ -132,12 +181,20 @@ const projects = {
     glow: 2,
     outlineSize: 1.05,
   },
-  book: {
-    title: "thats me too",
-    desc: " thats a lot to read",
-    images: [
-      "/textures/about me 2.png",
-      "/textures/about me.png"
+  film:{
+    title: "films/videos",
+    desc: "a hand full of videos i worked on",
+    images:[
+      "/textures/jpegs/filme/lovevideo_film.jpg",
+      "/textures/jpegs/filme/lovevideo.jpg",
+      "/textures/jpegs/filme/SeaLive_film.jpg",
+      "/textures/jpegs/filme/SeaLive.jpg",
+      "/textures/jpegs/filme/thechase_film.jpg",
+      "/textures/jpegs/filme/thechase.jpg"
+    ], modelTextures:[
+      "/textures/jpegs/filme/lovevideo_film copy.jpg",
+      "/textures/jpegs/filme/SeaLive_film copy.jpg",
+      "/textures/jpegs/filme/thechase_film copy.jpg",
     ],
     glow: 2,
     outlineSize: 1.05,
@@ -149,28 +206,69 @@ const projects = {
       "/textures/skateboard_back.png",
       "/textures/skateboard_front.png"
     ],
-    glow: 1.5,
+    imageSize:{width:170, height:638},
+    glow: 1.2,
     outlineSize: 0.75,
   },
   poster2: {
     title: "Posters2",
     desc: "A lot of Posters the seconde wowie",
     images: [
-      "/textures/poster1_textures.jpg",
-      "/textures/poster2_textures.jpg"
+      "/textures/jpegs/posters2/gedichtsposter_v1.jpg",
+      "/textures/jpegs/posters2/gedichtsposter_v2.jpg",
+      "/textures/jpegs/posters2/gedichtsposter_v3.jpg",
+      "/textures/jpegs/posters2/rap units.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_1.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_2.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_3.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_4.jpg",
+      "/textures/jpegs/posters2/Skate Jam.jpg"
     ], modelTextures: [
-      "/textures/poster1_textures.jpg",
-      "/textures/poster2_textures.jpg"
+      "/textures/jpegs/posters2/gedichtsposter_v1.jpg",
+      "/textures/jpegs/posters2/gedichtsposter_v2.jpg",
+      "/textures/jpegs/posters2/gedichtsposter_v3.jpg",
+      "/textures/jpegs/posters2/rap units.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_1.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_2.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_3.jpg",
+      "/textures/jpegs/posters2/Rassismus_poster_serie_2_4.jpg",
+      "/textures/jpegs/posters2/Skate Jam.jpg"
     ],
     flipY: true,
     glow: 2,
     outlineSize: 1.02,
   },
+  liedschatten:{
+    title: "lidschatten Palette",
+    desc: "eine  eigene lideschatten palette halt",
+    images:[
+      "/textures/jpegs/lidschattenpalette_mockup.jpg",
+      "/textures/jpegs/lidschattenpalette.jpg"
+    ],
+    modelTextures:[
+      "/textures/jpegs/lidschattenpalette_mockup.jpg"
+    ],
+    glow: 1,
+    outlineSize: 1.05,
+  },
   laptop: {
     title: "that was coded",
     desc: "fun littel project",
     images: [
-      "/textures/code.jpg"
+      "/textures/Portfolio_debuging.png",
+      "/textures/code.jpg",
+    ],
+    imageSize:{width:1200, height:397},
+    glow: 2,
+    outlineSize: 1.05,
+  },
+  schokolade:{
+    title:"fun project",
+    desc:"idk",
+    images:[
+      "/textures/jpegs/rittersport.jpg"
+    ], modelTextures:[
+      "/textures/jpegs/rittersport.jpg"
     ],
     glow: 2,
     outlineSize: 1.05,
@@ -223,7 +321,7 @@ function stopAutoCycle(name) {
 }
 
 // ================= MODEL =================
-const loader = new GLTFLoader();
+//const loader = new GLTFLoader();
 
 let mixer = null;
 let insertAction = null;
@@ -345,41 +443,20 @@ loader.load('/ruins.glb', (gltf) => {
   modelReady = true;
 });
 
-// ================= TUTORIAL =================
-const tutorial = document.getElementById("tutorial");
-const startBtn = document.getElementById("startBtn");
-
-if (startBtn) {
-  startBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation(); // IMPORTANT
-
-    tutorial.classList.add("hidden");
-
-    // unlock pointer lock safely
-    if (controls && controls.isLocked) {
-      controls.unlock();
-    }
-
-    // re-lock after UI update
-    requestAnimationFrame(() => {
-      controls.lock();
-    });
-  });
-}
-
 // ================= LOGIN =================
-tutorial.classList.add("hidden");
 initLogin({
   sdCard,
   sdCardTarget,
   controls,
-
+  loadingManager,  // ← add this
   startMainExperience: () => {
     loginFinished = true;
+    startAudio();
 
     const wait = setInterval(() => {
       if (!modelReady || !insertAction) return;
+
+      console.log("waiting → modelReady:", modelReady, "insertAction:", !!insertAction);
 
       clearInterval(wait);
 
@@ -389,8 +466,8 @@ initLogin({
       const duration = insertAction.getClip().duration || 1.5;
 
       setTimeout(() => {
-        tutorial.classList.remove("hidden");
         moveTo(0);
+        controls.lock();
       }, duration * 1000);
 
     }, 50);
@@ -416,7 +493,7 @@ const points = [
   { pos: new THREE.Vector3(0.60, -1.00, 2.30), look: new THREE.Vector3(5.80, -0.86, 2.32) },//poster
   { pos: new THREE.Vector3(2.50, -1.00, 2.30), look: new THREE.Vector3(6.93, 1.31, 2.46) },//stairs
   { pos: new THREE.Vector3(4.15, 0.50, 2.30), look: new THREE.Vector3(4.15, 0.50, -2.70) },//coridor
-  { pos: new THREE.Vector3(4.15, 0.50, 2), look: new THREE.Vector3(4.15, 0.50, -2.70) },//hoodie
+  //{ pos: new THREE.Vector3(4.15, 0.50, 2), look: new THREE.Vector3(4.15, 0.50, -2.70) },//hoodie
   { pos: new THREE.Vector3(4.15, 0.50, 0.50), look: new THREE.Vector3(4.15, 0.50, -2.70) },//phone
   { pos: new THREE.Vector3(4.15, 0.50, 0.10), look: new THREE.Vector3(-0.84, 0.20, 0.23) },//coridor end
   { pos: new THREE.Vector3(2.00, 0.50, 0.10), look: new THREE.Vector3(-3.00, 0.50, 0.00) },//halle halfe
@@ -563,6 +640,13 @@ function openProject(name) {
   const images =
     data.images ||
     [];
+  if(data.imageSize){
+    projectImageEl.style.width=data.imageSize.width+"px";
+    projectImageEl.style.height=data.imageSize.height+"px";
+  }else{
+    projectImageEl.style.width="";
+    projectImageEl.style.height="";
+  }
 
   titleEl.textContent = data.title;
   descEl.textContent = data.desc;
