@@ -24,6 +24,38 @@ canvas {
   z-index: 100;
 }
 
+/*Nav Buttons*/
+#navButtons {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 8px 12px;
+  display: none;
+  gap: 12px;
+  z-index: 9000;
+}
+
+#navButtons.visible { display: flex; }
+
+#navButtons button {
+  width: 48px;
+  height: 48px;
+  border: 1px solid #7ab87a;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #7ab87a;
+  font-size: 20px;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+#navButtons button:active { transform: scale(0.92); }
+
+#navButtons.locked button {
+  opacity: 0.35;          /* ← the "cooldown look" */
+  cursor: default;
+}
+
 /* PROJECT PANEL */
 #projectPanel {
   position: fixed;
@@ -63,27 +95,25 @@ canvas {
 }
 
 /* ================= IMAGE SIDE ================= */
-.image-container {
-  flex: 1.2;
 
-  display: flex;              /* 🔥 center image */
+.image-container {
+  flex: 0 0 auto;            /* size comes from JS, not flex */
+  max-width: 60%;
+  display: flex;
   align-items: center;
   justify-content: center;
-
   overflow: hidden;
   border-radius: 15px;
 }
-
 /* ================= IMAGE FIX (IMPORTANT PART) ================= */
+
 #projectImage {
-  width: auto;        /* 🔥 natural width */
-  max-width: 100%;    /* 🔥 shrink if too big */
-  height: auto;       /* 🔥 keep aspect ratio */
-
-  max-height: 70vh;   /* prevents huge vertical overflow */
-
+  width: auto;
+  height: auto;
+  max-width: 100%;           /* never bigger than the container */
+  max-height: 100%;
   display: block;
-}
+}  
 
 /* ================= TEXT SIDE ================= */
 .text-container {
@@ -130,7 +160,7 @@ canvas {
   opacity: 0;
   transition: opacity 0.2s ease;
 
-  z-index: 9999; /* 🔥 VERY IMPORTANT */
+  z-index: 9999; 
 }
 
 /* ================= audio widget =================  */

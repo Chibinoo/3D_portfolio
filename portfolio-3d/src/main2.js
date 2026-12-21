@@ -30,7 +30,6 @@ const fogColor = new THREE.Color('gray');
 scene.background = new THREE.Color('gray');
 scene.fog = new THREE.FogExp2(fogColor, 0.255);
 
-//scene.background = new THREE.Color(0x222222);
 const loadingManager = new THREE.LoadingManager();
 const loader = new GLTFLoader(loadingManager);
 const textureLoader = new THREE.TextureLoader(loadingManager);
@@ -51,7 +50,6 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.5;
 
-// ✅ OPTIMIZATION: cap pixel ratio
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -94,7 +92,7 @@ const projects = {
     title: "thats me",
     desc: "No it doesn't open anything :(",
     images: [
-      "/textures/key_card_texture.png"
+      "/textures/jpegs/key_card.jpg"
     ], modelTextures: [
       "/textures/key_card_texture.png"
     ],
@@ -167,6 +165,9 @@ const projects = {
     title: "thats an app",
     desc: "helps with mental health",
     images: [
+      "/textures/phone_texture.jpg"
+    ],
+    modelTextures:[
       "/textures/phone_texture.jpg"
     ],
     glow: 2,
@@ -245,9 +246,6 @@ const projects = {
       "/textures/jpegs/lidschattenpalette_mockup.jpg",
       "/textures/jpegs/lidschattenpalette.jpg"
     ],
-    modelTextures:[
-      "/textures/jpegs/lidschattenpalette_mockup.jpg"
-    ],
     glow: 1,
     outlineSize: 1.05,
   },
@@ -266,8 +264,6 @@ const projects = {
     title:"fun project",
     desc:"idk",
     images:[
-      "/textures/jpegs/rittersport.jpg"
-    ], modelTextures:[
       "/textures/jpegs/rittersport.jpg"
     ],
     glow: 2,
@@ -321,7 +317,6 @@ function stopAutoCycle(name) {
 }
 
 // ================= MODEL =================
-//const loader = new GLTFLoader();
 
 let mixer = null;
 let insertAction = null;
@@ -367,17 +362,11 @@ loader.load('/ruins.glb', (gltf) => {
       // apply blender position
       light.position.copy(worldPos);
 
-      /* //small atmosphere glow helper
-       const helper = new THREE.PointLightHelper(light, 0.1);
-       scene.add(helper);*/
-
       scene.add(light);
 
       // disable imported blender light
       obj.visible = false;
 
-      //debug light
-      //console.log("LIGHT:", obj.name, light.position);
     }
   });
 
@@ -452,6 +441,7 @@ initLogin({
   startMainExperience: () => {
     loginFinished = true;
     startAudio();
+    navButtonsEl.classList.add("visible");
 
     const wait = setInterval(() => {
       if (!modelReady || !insertAction) return;
@@ -506,16 +496,34 @@ const points = [
 let currentPoint = 0;
 
 // KEYBOARD NAVIGATION
-document.addEventListener("keydown", (e) => {
+
+const MOVE_COOLDOWN = 350; // ms, short enough to feel natural
+let lastMoveTime = 0;
+
+let isMoving = false;
+
+const navButtonsEl = document.getElementById("navButtons");
+
+function tryStep(dir) {
   if (!loginFinished) return;
+  if (isMoving) return;                              // locked: ignore, no queue
+  if (panel.classList.contains("active")) return;
+  moveTo((currentPoint + dir + points.length) % points.length);
+}
 
-  if (e.key === "ArrowRight") {
-    moveTo((currentPoint + 1) % points.length);
-  }
+document.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  if (e.key === "ArrowRight") tryStep(1);
+  if (e.key === "ArrowLeft") tryStep(-1);
+});
 
-  if (e.key === "ArrowLeft") {
-    moveTo((currentPoint - 1 + points.length) % points.length);
-  }
+document.getElementById("navNext").addEventListener("click", (e) => {
+  e.stopPropagation();
+  tryStep(1);
+});
+document.getElementById("navPrev").addEventListener("click", (e) => {
+  e.stopPropagation();
+  tryStep(-1);
 });
 
 // MOVE FUNCTION
@@ -524,14 +532,19 @@ const currentLookTarget = new THREE.Vector3();
 function moveTo(i) {
   const t = points[i];
 
+  isMoving = true;
+  navButtonsEl.classList.add("locked");
+
   gsap.to(camera.position, {
     x: t.pos.x,
     y: t.pos.y,
     z: t.pos.z,
-    duration: 1.4,
+    duration: 1.0,                                   // ← shorter, see below
     ease: "power2.inOut",
-    onUpdate: () => {
-      camera.lookAt(currentLookTarget);
+    onUpdate: () => camera.lookAt(currentLookTarget),
+    onComplete: () => {
+      isMoving = false;
+      navButtonsEl.classList.remove("locked");
     }
   });
 
@@ -539,11 +552,12 @@ function moveTo(i) {
     x: t.look.x,
     y: t.look.y,
     z: t.look.z,
-    duration: 1.2,
+    duration: 0.85,                                  // ← keep below the position duration
     ease: "power2.inOut"
   });
 
   currentPoint = i;
+
 
 //changing fog values on last point
 if (i === points.length - 1) {
@@ -557,7 +571,6 @@ if (i === points.length - 1) {
 
 // relock AFTER movement (must be user-triggered → so delay is fine here)
 setTimeout(() => {
-  // ❗ do NOT force lock → just allow next click to lock
 }, 1200);
 
 // ================= CLICK =================
@@ -590,7 +603,6 @@ function updateHoverLabel() {
 
   const now = performance.now();
 
-  // ✅ OPTIMIZATION: throttle
   if (now - lastCheck < 100) return;
   lastCheck = now;
 
@@ -625,8 +637,34 @@ const titleEl = document.getElementById("projectTitle");
 const descEl = document.getElementById("projectDesc");
 const projectImageEl = document.getElementById("projectImage");
 
+const imageContainerEl = document.querySelector(".image-container");
+const sizeCache = {};
+
+function getMaxImageSize(name) {
+  if (sizeCache[name]) return Promise.resolve(sizeCache[name]);
+
+  const list = (projects[name].images || []).filter(Boolean);
+
+  return Promise.all(list.map(src => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resolve({ w: 0, h: 0 });
+    img.src = src;
+  }))).then(sizes => {
+    let w = Math.max(0, ...sizes.map(s => s.w));
+    let h = Math.max(0, ...sizes.map(s => s.h));
+
+    // shrink to fit the screen, keeping the biggest image's proportions
+    const maxW = window.innerWidth * 0.4;
+    const maxH = window.innerHeight * 0.7;
+    const scale = Math.min(1, maxW / (w || 1), maxH / (h || 1));
+
+    return (sizeCache[name] = { w: Math.round(w * scale), h: Math.round(h * scale) });
+  });
+}
+
 // OPEN
-function openProject(name) {
+async function openProject(name) {
   const data = projects[name];
   if (!data) return;
 
@@ -637,25 +675,21 @@ function openProject(name) {
   currentImageIndex = 0;
   updateNavButtons();
 
-  const images =
-    data.images ||
-    [];
-  if(data.imageSize){
-    projectImageEl.style.width=data.imageSize.width+"px";
-    projectImageEl.style.height=data.imageSize.height+"px";
-  }else{
-    projectImageEl.style.width="";
-    projectImageEl.style.height="";
-  }
+const images = data.images || [];
 
   titleEl.textContent = data.title;
   descEl.textContent = data.desc;
+
+  const size = await getMaxImageSize(name);        // ← measure
+  if (size.w && size.h) {
+    imageContainerEl.style.width = size.w + "px";  // ← fixed for this project
+    imageContainerEl.style.height = size.h + "px";
+  }
 
   projectImageEl.src = images[0] || "";
 
   panel.classList.add("active");
   overlay.classList.add("active");
-
   controls.unlock();
 }
 
@@ -762,7 +796,6 @@ function animate() {
 
   const delta = clock.getDelta();
 
-  // ✅ OPTIMIZATION: only update animation when needed
   if (mixer && insertAction?.isRunning()) {
     mixer.update(delta);
   }
